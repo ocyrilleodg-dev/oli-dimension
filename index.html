@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Oli Dimension</title>
+<meta name="claude:search" content="Oli Dimension enregistre les dimensions d’affiches en mètres, calcule les superficies et les prix de conception et d’impression en francs. Calculateur de devis pour infographe.">
+<style>
+:root{color-scheme:light;--bg:#eef2f5;--card:#fff;--ink:#14213d;--mute:#56627a;--line:#c9d2dd;--acc:#c2185b;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101828;--card:#1a2437;--ink:#eef2f8;--mute:#a9b4c8;--line:#35425c;--acc:#ff6fa5;--on:#101828}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101828;--card:#1a2437;--ink:#eef2f8;--mute:#a9b4c8;--line:#35425c;--acc:#ff6fa5;--on:#101828}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+h1{margin:0 0 4px;font-size:2rem;border-bottom:4px solid var(--acc);padding-bottom:8px}
+p{color:var(--mute);margin:8px 0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:.9rem;margin-bottom:8px}
+input{width:100%;font:inherit;padding:10px;margin-top:4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+button{font:inherit;cursor:pointer;border-radius:6px;padding:10px 14px;border:0;background:var(--acc);color:var(--on);font-weight:700}
+button.del{background:none;color:var(--acc);padding:4px 0}
+.item{border-bottom:1px solid var(--line);padding:10px 0}
+.tot{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-variant-numeric:tabular-nums}
+.big{font-size:1.35rem;font-weight:800;border-top:2px solid var(--acc);margin-top:8px;padding-top:10px}
+#err{color:var(--acc);min-height:1.2em;margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Oli Dimension</h1>
+<div class="box">
+<label>Nom de l’affiche<input id="nom" placeholder="Ex. : Affiche boutique"></label>
+<div class="row">
+<label>Largeur (m)<input id="l" inputmode="decimal" placeholder="1,20"></label>
+<label>Hauteur (m)<input id="h" inputmode="decimal" placeholder="0,80"></label>
+</div>
+<label>Quantité (nombre d’affiches)<input id="q" type="number" min="1" step="1" value="1"></label>
+<div id="err" role="alert"></div>
+<button id="add">Enregistrer la dimension</button>
+</div>
+<div class="box"><div id="list"></div></div>
+<div class="box">
+<div class="tot"><span>Nombre d’affiches</span><b id="n"></b></div>
+<div class="tot"><span>Superficie totale</span><b id="s"></b></div>
+<div class="tot"><span>Conception <small id="u"></small></span><b id="c"></b></div>
+<div class="tot"><span>Impression (2 500 F/m²)</span><b id="i"></b></div>
+<div class="tot big"><span>Total</span><span id="t"></span></div>
+</div>
+<p>Vos dimensions sont gardées sur cet appareil, dans ce navigateur.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),K='oli-dimension';
+let d={items:[]};
+try{d=Object.assign(d,JSON.parse(localStorage.getItem(K))||{})}catch(e){}
+const F=x=>Math.round(x).toLocaleString('fr-FR')+' F',M=x=>x.toLocaleString('fr-FR',{maximumFractionDigits:4})+' m²';
+function render(){
+ const list=$('list');list.textContent='';
+ let n=0,s=0;
+ d.items.forEach((a,k)=>{
+  const one=a.l*a.h,tot=one*a.q;n+=a.q;s+=tot;
+  const e=document.createElement('div');e.className='item';
+  const t=document.createElement('b');t.textContent=a.nom;
+  const i=document.createElement('div');
+  i.textContent=`${a.l.toLocaleString('fr-FR')} m × ${a.h.toLocaleString('fr-FR')} m × ${a.q} = ${M(tot)}, impression ${F(tot*2500)}`;
+  const b=document.createElement('button');b.className='del';b.textContent='Supprimer';
+  b.onclick=()=>{d.items.splice(k,1);render()};
+  e.append(t,i,b);list.append(e);
+ });
+ if(!n)list.textContent='Aucune dimension. Ajoutez votre première affiche ci-dessus.';
+ const u=n>4?1500:2000;
+ $('n').textContent=n;$('s').textContent=M(s);
+ $('u').textContent=n?`(${n} × ${F(u)})`:'';
+ $('c').textContent=F(n*u);$('i').textContent=F(s*2500);$('t').textContent=F(n*u+s*2500);
+ try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}
+}
+const num=v=>Number(v.trim().replace(',','.'));
+$('add').onclick=()=>{
+ const l=num($('l').value),h=num($('h').value),q=Number($('q').value);
+ if(!(l>0&&h>0&&Number.isInteger(q)&&q>0)){$('err').textContent='Entrez une largeur, une hauteur et une quantité supérieures à zéro.';return}
+ $('err').textContent='';
+ d.items.push({nom:$('nom').value.trim()||'Affiche '+(d.items.length+1),l,h,q});
+ $('nom').value=$('l').value=$('h').value='';$('q').value=1;render();
+};
+render();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
+</body>
+</html>
